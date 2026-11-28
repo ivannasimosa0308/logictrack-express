@@ -1,0 +1,153 @@
+/* Estilos de la vista principal Home (tema oscuro de almacén) */
+
+.home-header-toolbar {
+  --padding-start: 12px;
+  --padding-end: 12px;
+}
+
+.home-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.stat-box {
+  background: #1e1e1e;
+  border: 1px solid #303030;
+  border-radius: 8px;
+  padding: 10px 8px;
+  text-align: center;
+}
+
+.stat-value {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.stat-label {
+  display: block;
+  font-size: 0.78rem;
+  color: #b8bcc8;
+  margin-top: 2px;
+}
+
+.results-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  color: #c8ccd6;
+}
+
+.state-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  padding: 36px 16px;
+  background: #1a1a1a;
+  border: 1px solid #2e2e2e;
+  border-radius: 10px;
+}
+
+.state-panel-icon {
+  font-size: 2.25rem;
+}
+
+.packages-list {
+  background: transparent;
+  padding: 0;
+}
+
+.package-sliding {
+  margin-bottom: 10px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.package-item {
+  --background: #1e1e1e;
+  --padding-start: 14px;
+  --inner-padding-end: 14px;
+  --padding-top: 10px;
+  --padding-bottom: 10px;
+  border-left: 5px solid transparent;
+}
+
+/* Estilos dinámicos por estado (siempre acompañados de texto e icono — WCAG 1.4.1) */
+.package-item--in-transit {
+  border-left-color: #3880ff;
+}
+
+.package-item--inspected {
+  border-left-color: #2dd36f;
+}
+
+.package-item--rejected {
+  border-left-color: #eb445a;
+}
+
+.package-row {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.package-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.package-tracking {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.package-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.package-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 0.88rem;
+  color: #c4c8d4;
+}
+
+.swipe-hint {
+  margin: 0 0 12px;
+  font-size: 0.82rem;
+  color: #9ca3b5;
+}
+
+@media (max-width: 520px) {
+  .home-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
