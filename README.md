@@ -93,13 +93,55 @@ npm --prefix client run preview
 
 Se servirá en `http://localhost:4173` (origen ya autorizado en `CORS_ORIGINS`).
 
-## 7. Documentación de la memoria técnica
+## 7. Despliegue local con Docker Compose (un solo comando)
 
-Todo el material para redactar `DI_P1_ApellidoNombre.pdf` y preparar la defensa oral está organizado en `docs/MEMORIA/`:
+Requisitos: **Docker Desktop** con Docker Compose v2+.
+
+```powershell
+# Opcional: copiar variables por defecto de Docker Compose
+Copy-Item .env.example .env
+
+# Construir imágenes multi-stage y levantar mongo, api y web en segundo plano
+docker compose up --build -d
+
+# Comprobar que los 3 contenedores están en estado healthy
+docker ps
+
+# Poblar la base de datos del contenedor con los 8 paquetes iniciales (seed idempotente)
+docker compose exec api npm run seed:prod
+# (Alternativa vía HTTP a través del proxy Nginx):
+# Invoke-RestMethod -Method Post http://localhost:8080/api/packages/reset
+```
+
+URLs del entorno Docker:
+- **Aplicación web (Nginx + SPA + proxy `/api`):** `http://localhost:8080`
+- **API REST directa / Healthcheck:** `http://localhost:3001/api/health`
+- **MongoDB local contenedorizado:** `mongodb://localhost:27017/logitrack_express`
+
+Comandos útiles de operación:
+
+```powershell
+# Ver logs en tiempo real de todos los servicios (o de uno concreto: docker compose logs -f api)
+docker compose logs -f
+
+# Consultar tamaño de las imágenes multi-stage generadas
+docker images logitrack-express*
+
+# Parar contenedores conservando los datos del volumen mongo_data
+docker compose down
+
+# Parar contenedores y resetear completamente el volumen de base de datos
+docker compose down -v
+```
+
+## 8. Documentación de la memoria técnica
+
+Todo el material para redactar `DI_P1_ApellidoNombre.pdf` está organizado en `docs/MEMORIA/`:
 
 - `docs/MEMORIA/00_indice_y_rubrica.md` — matriz completa rúbrica ↔ evidencias.
 - `docs/MEMORIA/tarea1.md` a `tarea5.md` — desarrollo, decisiones, equivalencias Angular→React, capturas y preguntas por tarea.
 - `docs/MEMORIA/arquitectura.md` — diagramas Mermaid (capas, BD, optimismo/rollback, flujo Padre–Hijo).
 - `docs/MEMORIA/decisiones.md` — registro de decisiones arquitectónicas.
 - `docs/MEMORIA/glosario.md` y `estructura_pdf.md`.
+
 
