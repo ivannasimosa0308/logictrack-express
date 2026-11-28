@@ -17,7 +17,6 @@ Este documento centraliza todo el material generado en `docs/MEMORIA/` y enlaza 
 | [`tarea4.md`](file:///c:/Users/ivann/Documents/FP/desarrolloInterfaces/actividades_evaluables/logictrack_express/docs/MEMORIA/tarea4.md) | Auditoría Lighthouse real (`94` → `100`), tabla WCAG 2.1 AA, 14 ratios de contraste calculados y ergonomía móvil/teclado. |
 | [`tarea5.md`](file:///c:/Users/ivann/Documents/FP/desarrolloInterfaces/actividades_evaluables/logictrack_express/docs/MEMORIA/tarea5.md) | Prompt exacto para IA, guía crítica, ejemplo ilustrativo + `diff`, `useDebouncedValue` + `AbortController` + `useMemo`. |
 | [`glosario.md`](file:///c:/Users/ivann/Documents/FP/desarrolloInterfaces/actividades_evaluables/logictrack_express/docs/MEMORIA/glosario.md) | Definiciones claras y directas de todos los conceptos técnicos del proyecto. |
-| [`defensa_oral.md`](file:///c:/Users/ivann/Documents/FP/desarrolloInterfaces/actividades_evaluables/logictrack_express/docs/MEMORIA/defensa_oral.md) | 18 preguntas difíciles de defensa oral con respuesta modelo. |
 | [`estructura_pdf.md`](file:///c:/Users/ivann/Documents/FP/desarrolloInterfaces/actividades_evaluables/logictrack_express/docs/MEMORIA/estructura_pdf.md) | Guion completo para redactar `DI_P1_ApellidoNombre.pdf` con extensión orientativa y líneas de mejora. |
 
 ---

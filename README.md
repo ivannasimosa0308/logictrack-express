@@ -101,5 +101,5 @@ Todo el material para redactar `DI_P1_ApellidoNombre.pdf` y preparar la defensa 
 - `docs/MEMORIA/tarea1.md` a `tarea5.md` — desarrollo, decisiones, equivalencias Angular→React, capturas y preguntas por tarea.
 - `docs/MEMORIA/arquitectura.md` — diagramas Mermaid (capas, BD, optimismo/rollback, flujo Padre–Hijo).
 - `docs/MEMORIA/decisiones.md` — registro de decisiones arquitectónicas.
-- `docs/MEMORIA/glosario.md`, `defensa_oral.md` y `estructura_pdf.md`.
+- `docs/MEMORIA/glosario.md` y `estructura_pdf.md`.
 
