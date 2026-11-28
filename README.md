@@ -175,15 +175,34 @@ El workflow [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) se ejec
 3. **`cd-aws-emulator` (CD, `needs: [quality, docker-verify]`):** Levanta LocalStack en el runner, despliega el build en el bucket S3, escribe en SSM Parameter Store y verifica HTTP `200 OK`.
 4. **`cd-vercel` (CD en `main`, `needs: [quality, docker-verify]`):** Despliega a producción en Vercel tras superar todos los controles de calidad.
 
-## 10. Documentación de la memoria técnica
+## 10. Despliegue en producción con Vercel + MongoDB Atlas (Entregable 3)
+
+La aplicación se despliega como **un único proyecto unificado en Vercel** gracias a [`vercel.json`](vercel.json) y al adaptador Serverless [`api/index.ts`](api/index.ts), que reutiliza [`server/src/app.ts`](server/src/app.ts) y cachea la conexión de Mongoose en `globalThis` ([`server/src/db.ts`](server/src/db.ts)).
+
+Pasos para desplegar desde GitHub en Vercel:
+
+1. **En MongoDB Atlas (*Network Access*):** autoriza `0.0.0.0/0` (las Serverless Functions de Vercel emplean IPs dinámicas) manteniendo un usuario de base de datos con rol de mínimo privilegio (`readWrite` sobre `logitrack_express`).
+2. **En Vercel ([https://vercel.com/new](https://vercel.com/new)):** importa el repositorio `ivannasimosa0308/logictrack-express`.
+3. **Configuración del proyecto (detectada automáticamente desde `vercel.json`):**
+   - **Root Directory:** `./`
+   - **Build Command:** `VITE_API_URL=/api npm --prefix client install && VITE_API_URL=/api npm --prefix client run build`
+   - **Output Directory:** `client/dist`
+4. **Variables de entorno en Vercel (*Environment Variables* para *Production* y *Preview*):**
+   - `MONGODB_URI`: tu cadena `mongodb+srv://...` de MongoDB Atlas.
+   - `CORS_ORIGINS` *(opcional)*: el servidor autoriza automáticamente `https://${VERCEL_URL}` y `https://${VERCEL_PROJECT_PRODUCTION_URL}`; puedes añadir dominios personalizados separados por comas.
+5. Pulsa **Deploy**. Todas las rutas `/api/*` se sirven desde la Serverless Function y el resto de rutas se redirigen a `/index.html` (SPA).
+
+## 11. Documentación de la memoria técnica
 
 Todo el material para redactar `DI_P1_ApellidoNombre.pdf` está organizado en `docs/MEMORIA/`:
 
 - `docs/MEMORIA/00_indice_y_rubrica.md` — matriz completa rúbrica ↔ evidencias.
 - `docs/MEMORIA/tarea1.md` a `tarea5.md` — desarrollo, decisiones, equivalencias Angular→React, capturas y preguntas por tarea.
+- `docs/MEMORIA/tarea6_despliegue.md` — arquitectura y evidencias de Docker, Emulador AWS (LocalStack), CI/CD y Vercel.
 - `docs/MEMORIA/arquitectura.md` — diagramas Mermaid (capas, BD, optimismo/rollback, flujo Padre–Hijo).
 - `docs/MEMORIA/decisiones.md` — registro de decisiones arquitectónicas.
 - `docs/MEMORIA/glosario.md` y `estructura_pdf.md`.
+
 
 
 

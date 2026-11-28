@@ -46,3 +46,21 @@ Definiciones claras y sin rodeos para dominar cada término durante la redacció
 - **ARIA (`aria-label`, `aria-live`, `aria-hidden`):** atributos HTML que completan la semántica para lectores de pantalla: `aria-label` da nombre accesible a botones solo-icono, `aria-live="polite"` anuncia cambios dinámicos sin interrumpir y `aria-hidden="true"` oculta iconos puramente decorativos.
 - **Shadow DOM y `::part(native)`:** encapsulación interna usada por los Web Components de Ionic (`<ion-button>`). El pseudoelemento `::part(native)` permite estilizar de forma estándar elementos internos expuestos por Ionic, como el foco de teclado `:focus-visible`.
 - **Lighthouse:** herramienta oficial de auditoría integrada en Chrome DevTools que evalúa Rendimiento, Accesibilidad, Prácticas Recomendadas y SEO sobre la página renderizada.
+
+### Despliegue, Contenedores, Emulación Cloud y CI/CD
+
+- **Docker:** plataforma de contenedorización que empaqueta una aplicación junto con su runtime y dependencias de sistema en unidades aisladas y reproducibles.
+- **Imagen Docker:** plantilla inmutable de solo lectura construida por capas a partir de un `Dockerfile` (p. ej. `logitrack-express-web:latest`, `75.1 MB`).
+- **Contenedor:** instancia en ejecución de una imagen Docker con aislamiento de procesos, red virtual y una capa superior de escritura efímera.
+- **Volumen (`mongo_data`):** mecanismo de almacenamiento gestionado por Docker fuera del ciclo de vida del contenedor que garantiza la persistencia de los datos de MongoDB al reiniciar o recrear contenedores.
+- **Build Multi-stage (multietapa):** técnica de `Dockerfile` que utiliza una etapa intermedia (`builder`) con todas las herramientas de compilación (`tsc`, `vite`) y copia a la imagen final (`runner`) únicamente los artefactos compilados (`dist/`), reduciendo tamaño y superficie de ataque.
+- **`HEALTHCHECK`:** instrucción de Docker que ejecuta periódicamente una sonda interna (como `GET /api/health` o `mongosh --eval "db.adminCommand('ping')"`) para verificar que el servicio dentro del contenedor está realmente operativo (*healthy*) y no solo arrancado.
+- **Nginx:** servidor web y proxy inverso ligero utilizado en el contenedor `web` para servir el bundle estático de React (`try_files $uri $uri/ /index.html`) y redirigir `/api/` hacia el contenedor Express.
+- **Amazon S3 y Bucket:** servicio de almacenamiento de objetos en la nube de AWS. Un *bucket* es el contenedor lógico donde se alojan los objetos (`index.html`, chunks JS/CSS) y que puede configurarse como **Static Website Hosting** para servir una SPA.
+- **Emulador Cloud (LocalStack):** entorno local contenedorizado que simula las APIs HTTP de AWS (S3, SSM Parameter Store) en el puerto `4566` usando credenciales ficticias (`test`/`test`), permitiendo validar despliegues sin coste ni cuenta real, aunque sin replicar políticas IAM reales ni latencias de CDN.
+- **CI (Integración Continua):** práctica de validar automáticamente cada cambio de código en un entorno limpio ejecutando instalación determinista (`npm ci`), chequeo de tipos (`tsc --noEmit`), linter (`ESLint`), tests (`Vitest`) y compilación.
+- **CD (Entrega / Despliegue Continuo):** automatización que publica el artefacto ya validado por la fase de CI en el entorno de destino (bucket S3 del emulador o producción en Vercel) bloqueando la publicación (`needs:`) si falla algún control previo.
+- **Serverless Function:** modelo de ejecución en la nube (usado por Vercel en `/api/index.ts`) donde el servidor no permanece encendido de forma continua, sino que se invoca bajo demanda por cada petición HTTP y escala automáticamente a cero.
+- **Cold Start (arranque en frío) vs. Warm Start:** latencia inicial cuando la plataforma serverless levanta una nueva instancia para atender una petición (*cold start*). Si llega otra petición poco después, reutiliza la instancia activa (*warm start*), lo que permite aprovechar la conexión de Mongoose cacheada en `globalThis`.
+- **Secret (secreto):** credencial sensible (`MONGODB_URI`, `VERCEL_TOKEN`) que nunca se almacena en el código fuente ni en Git, sino cifrada en el almacén de GitHub Secrets, Vercel Environment Variables o AWS SSM Parameter Store.
+
