@@ -5,7 +5,7 @@
   "type": "module",
   "description": "LogiTrack Express — Monorepo Full-Stack (React 18 + Ionic v8 + Express Serverless + MongoDB Atlas)",
   "scripts": {
-    "build": "npm --prefix client install && VITE_API_URL=/api npm --prefix client run build",
+    "build": "npm --prefix server install && npm --prefix server run build && npm --prefix client install && VITE_API_URL=/api npm --prefix client run build",
     "typecheck": "npm --prefix server run typecheck && npm --prefix client run typecheck",
     "lint": "npm --prefix server run lint && npm --prefix client run lint",
     "test": "npm --prefix client test"
