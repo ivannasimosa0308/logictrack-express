@@ -1,0 +1,93 @@
+/* Estilos autónomos de la tarjeta reutilizable PackageCard */
+
+.pkg-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 4px 10px 12px;
+  border-left: 5px solid transparent;
+  box-sizing: border-box;
+}
+
+/* Estilos dinámicos por estado (combinados siempre con texto e icono — WCAG 1.4.1) */
+.pkg-card--in-transit {
+  border-left-color: #3880ff;
+}
+
+.pkg-card--inspected {
+  border-left-color: #2dd36f;
+}
+
+.pkg-card--rejected {
+  border-left-color: #eb445a;
+}
+
+.pkg-card-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pkg-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pkg-card-tracking {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.pkg-card-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pkg-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.pkg-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 0.88rem;
+  color: #c4c8d4;
+}
+
+.pkg-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .pkg-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pkg-card-actions {
+    justify-content: flex-end;
+    border-top: 1px solid #2c2c2c;
+    padding-top: 6px;
+  }
+}

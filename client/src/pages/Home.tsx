@@ -1,6 +1,5 @@
-import { useState, type MouseEvent } from 'react';
+import { useCallback, useState, type MouseEvent } from 'react';
 import {
-  IonBadge,
   IonButton,
   IonButtons,
   IonContent,
@@ -10,6 +9,7 @@ import {
   IonItemOption,
   IonItemOptions,
   IonItemSliding,
+  IonLabel,
   IonList,
   IonPage,
   IonSearchbar,
@@ -20,7 +20,6 @@ import {
   IonTitle,
   IonToast,
   IonToolbar,
-  IonLabel,
 } from '@ionic/react';
 import {
   alertCircleOutline,
@@ -28,14 +27,13 @@ import {
   closeCircleOutline,
   cubeOutline,
   refreshOutline,
-  timeOutline,
 } from 'ionicons/icons';
+import { PackageCard } from '../components/PackageCard/PackageCard';
 import { usePackages } from '../hooks/usePackages';
 import type {
-  PackagePriority,
   PackageStatus,
+  PackageStatusChangeEvent,
   PriorityFilter,
-  WarehousePackage,
 } from '../models/package.model';
 import './Home.css';
 
@@ -53,50 +51,11 @@ function isPriorityFilter(value: unknown): value is PriorityFilter {
   );
 }
 
-const PRIORITY_META: Record<
-  PackagePriority,
-  { label: string; color: 'danger' | 'warning' | 'medium' }
-> = {
-  CRITICAL: { label: 'Crítica', color: 'danger' },
-  STANDARD: { label: 'Estándar', color: 'warning' },
-  LOW: { label: 'Baja', color: 'medium' },
+const STATUS_TOAST_LABEL: Record<PackageStatus, string> = {
+  IN_TRANSIT: 'en tránsito',
+  INSPECTED: 'inspeccionado',
+  REJECTED: 'rechazado',
 };
-
-const STATUS_META: Record<
-  PackageStatus,
-  {
-    label: string;
-    color: 'primary' | 'success' | 'danger';
-    icon: string;
-    cssClass: string;
-  }
-> = {
-  IN_TRANSIT: {
-    label: 'En tránsito',
-    color: 'primary',
-    icon: timeOutline,
-    cssClass: 'package-item--in-transit',
-  },
-  INSPECTED: {
-    label: 'Inspeccionado',
-    color: 'success',
-    icon: checkmarkCircleOutline,
-    cssClass: 'package-item--inspected',
-  },
-  REJECTED: {
-    label: 'Rechazado',
-    color: 'danger',
-    icon: closeCircleOutline,
-    cssClass: 'package-item--rejected',
-  },
-};
-
-const dateFormatter = new Intl.DateTimeFormat('es-ES', {
-  day: '2-digit',
-  month: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-});
 
 /**
  * Cierra el elemento deslizable padre tras pulsar una opción de swipe.
@@ -108,6 +67,11 @@ function closeParentSliding(event: MouseEvent<HTMLIonItemOptionElement>): void {
   }
 }
 
+/**
+ * Componente contenedor padre (Smart Component).
+ * Posee el estado a través del ViewModel usePackages y delega la presentación
+ * de cada bulto al componente hijo reutilizable PackageCard.
+ */
 export function Home() {
   const {
     packages,
@@ -128,16 +92,19 @@ export function Home() {
 
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const handleStatusAction = async (
-    pkg: WarehousePackage,
-    newStatus: PackageStatus,
-  ): Promise<void> => {
-    const ok = await changeStatus(pkg.id, newStatus);
-    if (ok) {
-      const targetLabel = STATUS_META[newStatus].label.toLowerCase();
-      setSuccessMessage(`Paquete ${pkg.trackingCode} marcado como ${targetLabel}.`);
-    }
-  };
+  // Referencia estable mediante useCallback para que React.memo en PackageCard evite re-renders innecesarios
+  const handleStatusChange = useCallback(
+    (event: PackageStatusChangeEvent): void => {
+      void changeStatus(event.id, event.newStatus).then((updated) => {
+        if (updated) {
+          setSuccessMessage(
+            `Paquete ${updated.trackingCode} marcado como ${STATUS_TOAST_LABEL[updated.status]}.`,
+          );
+        }
+      });
+    },
+    [changeStatus],
+  );
 
   const handleReset = async (): Promise<void> => {
     const ok = await reset();
@@ -189,7 +156,7 @@ export function Home() {
           </IonSegment>
         </IonToolbar>
 
-        {/* Búsqueda en tiempo real: debounce={0} porque el debounce vive en useDebouncedValue */}
+        {/* Búsqueda en tiempo real: debounce={0} porque el retardo vive en useDebouncedValue */}
         <IonToolbar>
           <IonSearchbar
             value={searchTerm}
@@ -228,17 +195,13 @@ export function Home() {
             <strong>{stats.total}</strong> paquetes
           </span>
           {hasActiveFilters && (
-            <IonButton
-              fill="clear"
-              size="small"
-              onClick={handleClearFilters}
-            >
+            <IonButton fill="clear" size="small" onClick={handleClearFilters}>
               Limpiar filtros
             </IonButton>
           )}
         </div>
 
-        {/* Estado de carga (equivalente a @if (loading())) */}
+        {/* Estado de carga */}
         {loading && (
           <div className="state-panel">
             <IonSpinner name="crescent" />
@@ -246,7 +209,7 @@ export function Home() {
           </div>
         )}
 
-        {/* Estado de error con reintento (equivalente a @if (error())) */}
+        {/* Estado de error con reintento */}
         {!loading && error && (
           <div className="state-panel">
             <IonIcon
@@ -261,7 +224,7 @@ export function Home() {
           </div>
         )}
 
-        {/* Estado vacío (equivalente a @empty) */}
+        {/* Estado vacío */}
         {!loading && !error && packages.length === 0 && (
           <div className="state-panel">
             <IonIcon
@@ -280,78 +243,55 @@ export function Home() {
           </div>
         )}
 
-        {/* Listado declarativo con items deslizables (equivalente a @for (...; track pkg.id)) */}
+        {/* Listado con ítems deslizables y componente hijo desacoplado PackageCard */}
         {!loading && !error && packages.length > 0 && (
           <>
             <p className="swipe-hint">
-              Desliza un paquete hacia la izquierda para inspeccionar o rechazar.
+              Desliza hacia la izquierda o usa los botones de cada tarjeta para
+              inspeccionar o rechazar.
             </p>
             <IonList className="packages-list" lines="none">
-              {packages.map((pkg) => {
-                const priorityMeta = PRIORITY_META[pkg.priority];
-                const statusMeta = STATUS_META[pkg.status];
+              {packages.map((pkg) => (
+                <IonItemSliding key={pkg.id} className="package-sliding">
+                  <IonItem className="package-item-wrapper">
+                    <PackageCard
+                      packageData={pkg}
+                      onStatusChange={handleStatusChange}
+                    />
+                  </IonItem>
 
-                return (
-                  <IonItemSliding key={pkg.id} className="package-sliding">
-                    <IonItem
-                      className={`package-item ${statusMeta.cssClass}`}
+                  <IonItemOptions side="end">
+                    <IonItemOption
+                      color="success"
+                      disabled={pkg.status === 'INSPECTED'}
+                      onClick={(event) => {
+                        closeParentSliding(event);
+                        handleStatusChange({
+                          id: pkg.id,
+                          newStatus: 'INSPECTED',
+                        });
+                      }}
                     >
-                      <div className="package-row">
-                        <div className="package-row-top">
-                          <span className="package-tracking">
-                            {pkg.trackingCode}
-                          </span>
-                          <div className="package-badges">
-                            <IonBadge color={priorityMeta.color}>
-                              {priorityMeta.label}
-                            </IonBadge>
-                            <IonBadge
-                              color={statusMeta.color}
-                              className="status-chip"
-                            >
-                              <IonIcon icon={statusMeta.icon} />
-                              <span>{statusMeta.label}</span>
-                            </IonBadge>
-                          </div>
-                        </div>
-
-                        <div className="package-meta">
-                          <span>Destino: {pkg.destinationHub}</span>
-                          <span>Peso: {pkg.weightKg.toFixed(2)} kg</span>
-                          <span>
-                            Actualizado: {dateFormatter.format(pkg.timestamp)}
-                          </span>
-                        </div>
-                      </div>
-                    </IonItem>
-
-                    <IonItemOptions side="end">
-                      <IonItemOption
-                        color="success"
-                        disabled={pkg.status === 'INSPECTED'}
-                        onClick={(event) => {
-                          closeParentSliding(event);
-                          void handleStatusAction(pkg, 'INSPECTED');
-                        }}
-                      >
-                        <IonIcon slot="start" icon={checkmarkCircleOutline} />
-                        Inspeccionar
-                      </IonItemOption>
-                      <IonItemOption
-                        color="danger"
-                        disabled={pkg.status === 'REJECTED'}
-                        onClick={(event) => {
-                          closeParentSliding(event);
-                          void handleStatusAction(pkg, 'REJECTED');
-                        }}
-                      >
-                        <IonIcon slot="start" icon={closeCircleOutline} />
-                        Rechazar
-                      </IonItemOption>
-                    </IonItemOptions>
-                  </IonItemSliding>
-                );
-              })}
+                      <IonIcon slot="start" icon={checkmarkCircleOutline} />
+                      Inspeccionar
+                    </IonItemOption>
+                    <IonItemOption
+                      color="danger"
+                      disabled={pkg.status === 'REJECTED'}
+                      onClick={(event) => {
+                        closeParentSliding(event);
+                        handleStatusChange({
+                          id: pkg.id,
+                          newStatus: 'REJECTED',
+                        });
+                      }}
+                    >
+                      <IonIcon slot="start" icon={closeCircleOutline} />
+                      Rechazar
+                    </IonItemOption>
+                  </IonItemOptions>
+                </IonItemSliding>
+              ))}
             </IonList>
           </>
         )}
@@ -366,7 +306,7 @@ export function Home() {
           onDidDismiss={() => setSuccessMessage(null)}
         />
 
-        {/* Feedback inmediato en caso de rollback optimista o error de acción */}
+        {/* Feedback inmediato en caso de rollback optimista */}
         <IonToast
           isOpen={actionError !== null}
           message={actionError ?? ''}

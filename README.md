@@ -80,6 +80,7 @@ npm --prefix server run build
 # Cliente
 npm --prefix client run typecheck
 npm --prefix client run lint
+npm --prefix client test
 npm --prefix client run build
 ```
 

@@ -95,6 +95,51 @@ sequenceDiagram
 
 ---
 
-## 4. Flujo Padre–Hijo (RA3)
+## 4. Flujo Padre–Hijo y ciclo de re-render selectivo (RA3)
 
-> *(Se completará en la Fase 3 al implementar `PackageCard.tsx` y sus tests de contrato, junto con la traza paso a paso).*
+```mermaid
+flowchart TD
+  Click["1. Operario pulsa botón Inspeccionar en PackageCard (Hijo)"]
+  Guard{"2. Guarda en PackageCard:\npackageData.status === newStatus?"}
+  Noop["No emite evento\n(botón ya deshabilitado)"]
+  Emit["3. Hijo invoca callback prop:\nonStatusChange({ id, newStatus })"]
+  Parent["4. Home (Padre) ejecuta\nhandleStatusChange (useCallback estable)"]
+  VM["5. usePackages.changeStatus(id, newStatus)"]
+  Opt["6. Estado inmutable optimista:\n- packages: nuevo objeto solo para ese id\n- stats: ajusta contadores"]
+  Render1["7. Re-render de Home:\n- Solo la tarjeta modificada cambia de ref\n- React.memo omite las otras 7 tarjetas"]
+  Api["8. package.api.ts -> PATCH /api/packages/:id/status"]
+  Mongo[("9. Express valida y actualiza\nstatus + timestamp en MongoDB Atlas")]
+  Ok{"10. ¿Respuesta 200 OK?"}
+  Reconcile["11a. Reconcilia timestamp del servidor\ny muestra IonToast verde"]
+  Rollback["11b. Rollback selectivo solo de ese id,\nrevierte stats y muestra IonToast rojo"]
+
+  Click --> Guard
+  Guard -- "Sí" --> Noop
+  Guard -- "No" --> Emit
+  Emit --> Parent
+  Parent --> VM
+  VM --> Opt
+  Opt --> Render1
+  VM --> Api
+  Api --> Mongo
+  Mongo --> Ok
+  Ok -- "Sí" --> Reconcile
+  Ok -- "No" --> Rollback
+```
+
+### Traza paso a paso de una inspección (`LTK-4092-ES`: `IN_TRANSIT` → `INSPECTED`)
+
+1. **Interacción en el hijo (`PackageCard.tsx`):** el operario pulsa el botón `checkmarkCircleOutline` en la tarjeta del paquete `LTK-4092-ES`.
+2. **Validación local sin mutación:** `emitStatusChange('INSPECTED')` comprueba que el estado actual (`IN_TRANSIT`) es distinto de `'INSPECTED'`. El hijo **no modifica** `packageData` ni tiene `useState` propio.
+3. **Flujo ascendente (evento → callback):** el hijo llama a `onStatusChange({ id: '7f1a4b20-...0001', newStatus: 'INSPECTED' })`.
+4. **Recepción en el padre (`Home.tsx`):** se ejecuta `handleStatusChange` (referencia estable creada con `useCallback`), que delega la operación de negocio al *ViewModel*: `changeStatus(event.id, event.newStatus)`.
+5. **Captura del estado previo (`usePackages.ts`):** el hook lee el objeto previo desde `packagesRef.current` para poder revertirlo si fallara la red.
+6. **Actualización optimista inmutable:** `setPackages` crea un nuevo array con `.map()` generando una **nueva referencia de objeto únicamente para el paquete `...0001`** (los otros 7 paquetes conservan su referencia intacta en memoria). En paralelo, `setStats` resta `1` a `inTransit` y suma `1` a `inspected`.
+7. **Re-render selectivo (`React.memo`):** React re-renderiza `Home`, actualiza los contadores superiores y compara props en cada `<PackageCard />`:
+   - En las 7 tarjetas sin cambios, `Object.is(prev.packageData, next.packageData)` y `Object.is(prev.onStatusChange, next.onStatusChange)` son `true` → **`React.memo` evita re-renderizarlas**.
+   - Solo la tarjeta de `LTK-4092-ES` se re-renderiza, mostrando borde verde, icono/texto *"Inspeccionado"* y el botón verde ahora deshabilitado.
+8. **Persistencia en red (`package.api.ts`):** en segundo plano se lanza `PATCH http://localhost:3001/api/packages/7f1a4b20-...0001/status` con `{ "newStatus": "INSPECTED" }`.
+9. **Persistencia en BD (`packages.routes.ts` → MongoDB Atlas):** Express valida `newStatus` contra el `enum`, ejecuta `PackageModel.findByIdAndUpdate(...)` actualizando `status` y `timestamp`, y devuelve `200 OK` con el documento JSON (`id` en lugar de `_id`).
+10. **Hidratación y cierre:**
+    - **Si hay éxito:** `package.api.ts` convierte el `timestamp` ISO a `Date`, `usePackages` reconcilia esa tarjeta con la fecha oficial del servidor y `Home` dispara el `IonToast` verde de confirmación.
+    - **Si falla la red o el servidor:** `usePackages` restaura solo el paquete `...0001` a `previousPackage`, revierte `stats` y establece `actionError`, disparando el `IonToast` rojo de aviso mientras la lista sigue usable.

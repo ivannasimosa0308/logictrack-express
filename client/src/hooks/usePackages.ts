@@ -65,7 +65,10 @@ export interface UsePackagesResult {
   priority: PriorityFilter;
   setPriority: (priority: PriorityFilter) => void;
   hasActiveFilters: boolean;
-  changeStatus: (id: string, newStatus: PackageStatus) => Promise<boolean>;
+  changeStatus: (
+    id: string,
+    newStatus: PackageStatus,
+  ) => Promise<WarehousePackage | null>;
   reset: () => Promise<boolean>;
   reload: () => void;
 }
@@ -142,10 +145,13 @@ export function usePackages(): UsePackagesResult {
   }, [debouncedSearch, priority, reloadTick]);
 
   const changeStatus = useCallback(
-    async (id: string, newStatus: PackageStatus): Promise<boolean> => {
+    async (
+      id: string,
+      newStatus: PackageStatus,
+    ): Promise<WarehousePackage | null> => {
       const previousPackage = packagesRef.current.find((pkg) => pkg.id === id);
       if (!previousPackage || previousPackage.status === newStatus) {
-        return true;
+        return null;
       }
 
       setActionError(null);
@@ -168,7 +174,7 @@ export function usePackages(): UsePackagesResult {
         setPackages((prev) =>
           prev.map((pkg) => (pkg.id === id ? updatedFromServer : pkg)),
         );
-        return true;
+        return updatedFromServer;
       } catch (err: unknown) {
         // 4. Rollback selectivo solo del paquete fallido y reversión de contadores
         setPackages((prev) =>
@@ -178,7 +184,7 @@ export function usePackages(): UsePackagesResult {
         setActionError(
           `No se pudo actualizar ${previousPackage.trackingCode}. Cambio revertido (${getErrorMessage(err, 'error de red')}).`,
         );
-        return false;
+        return null;
       }
     },
     [],

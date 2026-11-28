@@ -1,4 +1,4 @@
-/* Estilos de la vista principal Home (tema oscuro de almacén) */
+/* Estilos de layout de la vista contenedora Home */
 
 .home-header-toolbar {
   --padding-start: 12px;
@@ -71,73 +71,13 @@
   overflow: hidden;
 }
 
-.package-item {
+/* Quitamos el padding interno del IonItem para que PackageCard controle su propio borde y espaciado */
+.package-item-wrapper {
   --background: #1e1e1e;
-  --padding-start: 14px;
-  --inner-padding-end: 14px;
-  --padding-top: 10px;
-  --padding-bottom: 10px;
-  border-left: 5px solid transparent;
-}
-
-/* Estilos dinámicos por estado (siempre acompañados de texto e icono — WCAG 1.4.1) */
-.package-item--in-transit {
-  border-left-color: #3880ff;
-}
-
-.package-item--inspected {
-  border-left-color: #2dd36f;
-}
-
-.package-item--rejected {
-  border-left-color: #eb445a;
-}
-
-.package-row {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.package-row-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.package-tracking {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-}
-
-.package-badges {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.status-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-
-.package-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  font-size: 0.88rem;
-  color: #c4c8d4;
+  --padding-start: 0;
+  --inner-padding-end: 8px;
+  --padding-top: 0;
+  --padding-bottom: 0;
 }
 
 .swipe-hint {
