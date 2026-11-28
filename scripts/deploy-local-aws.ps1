@@ -29,7 +29,10 @@ for ($i = 1; $i -le 20; $i++) {
 }
 
 Write-Host "==> [3/5] Creando bucket S3 ($BucketName) y configurando Static Website Hosting (SPA)..." -ForegroundColor Cyan
-docker exec $ContainerName awslocal s3 mb "s3://$BucketName" --region eu-west-1
+docker exec $ContainerName awslocal s3api head-bucket --bucket $BucketName 2>$null
+if ($LASTEXITCODE -ne 0) {
+    docker exec $ContainerName awslocal s3 mb "s3://$BucketName" --region eu-west-1
+}
 docker exec $ContainerName awslocal s3 website "s3://$BucketName" --index-document index.html --error-document index.html
 
 Write-Host "==> [4/5] Sincronizando artefactos de client/dist al bucket S3..." -ForegroundColor Cyan

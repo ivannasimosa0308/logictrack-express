@@ -166,7 +166,16 @@ docker exec logitrack-localstack awslocal ssm get-parameter --name "/logitrack/p
 URL del sitio estático en el bucket S3 local:
 - **S3 Website Endpoint:** `http://logitrack-express-web.s3-website.localhost.localstack.cloud:4566/`
 
-## 9. Documentación de la memoria técnica
+## 9. Integración y Despliegue Continuo (CI/CD con GitHub Actions)
+
+El workflow [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) se ejecuta en cada `push` y `pull_request` sobre `develop` y `main`:
+
+1. **`quality` (CI):** Instala con `npm ci` (caché de lockfiles), valida `tsc --noEmit`, `eslint`, tests de `vitest` (9/9) y `build` en servidor y cliente, publicando el artefacto `logitrack-client-dist`.
+2. **`docker-verify` (CI, `needs: quality`):** Valida `docker compose config` y construye las imágenes multi-stage `logitrack-express-api:ci` y `logitrack-express-web:ci`.
+3. **`cd-aws-emulator` (CD, `needs: [quality, docker-verify]`):** Levanta LocalStack en el runner, despliega el build en el bucket S3, escribe en SSM Parameter Store y verifica HTTP `200 OK`.
+4. **`cd-vercel` (CD en `main`, `needs: [quality, docker-verify]`):** Despliega a producción en Vercel tras superar todos los controles de calidad.
+
+## 10. Documentación de la memoria técnica
 
 Todo el material para redactar `DI_P1_ApellidoNombre.pdf` está organizado en `docs/MEMORIA/`:
 
@@ -175,6 +184,7 @@ Todo el material para redactar `DI_P1_ApellidoNombre.pdf` está organizado en `d
 - `docs/MEMORIA/arquitectura.md` — diagramas Mermaid (capas, BD, optimismo/rollback, flujo Padre–Hijo).
 - `docs/MEMORIA/decisiones.md` — registro de decisiones arquitectónicas.
 - `docs/MEMORIA/glosario.md` y `estructura_pdf.md`.
+
 
 
 

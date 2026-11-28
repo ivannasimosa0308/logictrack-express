@@ -21,7 +21,9 @@ for _ in {1..20}; do
 done
 
 echo "==> [3/5] Creando bucket S3 (${BUCKET_NAME}) y configurando Static Website Hosting..."
-docker exec "${CONTAINER_NAME}" awslocal s3 mb "s3://${BUCKET_NAME}" --region eu-west-1
+if ! docker exec "${CONTAINER_NAME}" awslocal s3api head-bucket --bucket "${BUCKET_NAME}" 2>/dev/null; then
+  docker exec "${CONTAINER_NAME}" awslocal s3 mb "s3://${BUCKET_NAME}" --region eu-west-1
+fi
 docker exec "${CONTAINER_NAME}" awslocal s3 website "s3://${BUCKET_NAME}" --index-document index.html --error-document index.html
 
 echo "==> [4/5] Sincronizando artefactos de client/dist al bucket S3..."

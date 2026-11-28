@@ -1,0 +1,150 @@
+name: CI/CD — LogiTrack Express
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+# Principio de mínimo privilegio para el token automático del repositorio
+permissions:
+  contents: read
+
+# Cancelar ejecuciones en vuelo de la misma rama si llega un commit más reciente
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: "CI: Calidad, Tests y Build"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código fuente
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22 LTS con caché de npm
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: |
+            server/package-lock.json
+            client/package-lock.json
+
+      - name: Instalar dependencias del servidor (npm ci)
+        working-directory: server
+        run: npm ci
+
+      - name: Verificar tipos del servidor (tsc --noEmit)
+        working-directory: server
+        run: npm run typecheck
+
+      - name: Ejecutar linter del servidor (ESLint)
+        working-directory: server
+        run: npm run lint
+
+      - name: Compilar servidor (build)
+        working-directory: server
+        run: npm run build
+
+      - name: Instalar dependencias del cliente (npm ci)
+        working-directory: client
+        run: npm ci
+
+      - name: Verificar tipos del cliente (tsc --noEmit)
+        working-directory: client
+        run: npm run typecheck
+
+      - name: Ejecutar linter del cliente (ESLint)
+        working-directory: client
+        run: npm run lint
+
+      - name: Ejecutar tests unitarios y de integración (Vitest)
+        working-directory: client
+        run: npm test
+
+      - name: Compilar bundle de producción del cliente (Vite)
+        working-directory: client
+        env:
+          VITE_API_URL: /api
+        run: npm run build
+
+      - name: Subir artefacto compilado del cliente (client/dist)
+        uses: actions/upload-artifact@v4
+        with:
+          name: logitrack-client-dist
+          path: client/dist
+          retention-days: 7
+          if-no-files-found: error
+
+  docker-verify:
+    name: "CI: Verificación de imágenes Docker multi-stage"
+    runs-on: ubuntu-latest
+    needs: quality
+    steps:
+      - name: Descargar código fuente
+        uses: actions/checkout@v4
+
+      - name: Validar sintaxis de docker-compose.yml
+        run: docker compose config --quiet
+
+      - name: Construir imagen multi-stage del servidor (api)
+        run: docker build -t logitrack-express-api:ci ./server
+
+      - name: Construir imagen multi-stage del cliente (web + nginx)
+        run: docker build --build-arg VITE_API_URL=/api -t logitrack-express-web:ci ./client
+
+      - name: Mostrar tamaño de las imágenes generadas
+        run: docker images logitrack-express*
+
+  cd-aws-emulator:
+    name: "CD: Despliegue estático en Emulador AWS (S3 + SSM)"
+    runs-on: ubuntu-latest
+    needs: [quality, docker-verify]
+    steps:
+      - name: Descargar código fuente
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22 LTS con caché de npm
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: client/package-lock.json
+
+      - name: Instalar dependencias del cliente para compilación S3
+        working-directory: client
+        run: npm ci
+
+      - name: Desplegar cliente en bucket S3 y registrar parámetro SSM en LocalStack
+        run: bash ./scripts/deploy-local-aws.sh
+
+      - name: Verificar respuesta HTTP 200 desde el bucket S3 estático
+        run: |
+          curl -fsS -I http://localhost:4566/logitrack-express-web/index.html | head -n 5
+          docker compose --profile aws down -v
+
+  cd-vercel:
+    name: "CD: Despliegue en Producción (Vercel)"
+    runs-on: ubuntu-latest
+    needs: [quality, docker-verify]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - name: Descargar código fuente
+        uses: actions/checkout@v4
+
+      - name: Desplegar a Vercel (CLI si hay VERCEL_TOKEN o integración nativa GitHub)
+        run: |
+          if [ -n "${VERCEL_TOKEN}" ] && [ -n "${VERCEL_ORG_ID}" ] && [ -n "${VERCEL_PROJECT_ID}" ]; then
+            npx --yes vercel@latest pull --yes --environment=production --token="${VERCEL_TOKEN}"
+            npx --yes vercel@latest build --prod --token="${VERCEL_TOKEN}"
+            npx --yes vercel@latest deploy --prebuilt --prod --token="${VERCEL_TOKEN}"
+          else
+            echo "Despliegue gestionado automáticamente por la integración oficial de Vercel for GitHub al superar los checks de CI."
+          fi
