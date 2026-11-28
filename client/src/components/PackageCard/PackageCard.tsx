@@ -20,39 +20,39 @@ export interface PackageCardProps {
 
 const PRIORITY_META: Record<
   PackagePriority,
-  { label: string; color: 'danger' | 'warning' | 'medium' }
+  { label: string; badgeClass: string }
 > = {
-  CRITICAL: { label: 'Crítica', color: 'danger' },
-  STANDARD: { label: 'Estándar', color: 'warning' },
-  LOW: { label: 'Baja', color: 'medium' },
+  CRITICAL: { label: 'Crítica', badgeClass: 'pkg-priority-badge--critical' },
+  STANDARD: { label: 'Estándar', badgeClass: 'pkg-priority-badge--standard' },
+  LOW: { label: 'Baja', badgeClass: 'pkg-priority-badge--low' },
 };
 
 const STATUS_META: Record<
   PackageStatus,
   {
     label: string;
-    color: 'primary' | 'success' | 'danger';
     icon: string;
-    cssClass: string;
+    cardClass: string;
+    badgeClass: string;
   }
 > = {
   IN_TRANSIT: {
     label: 'En tránsito',
-    color: 'primary',
     icon: timeOutline,
-    cssClass: 'pkg-card--in-transit',
+    cardClass: 'pkg-card--in-transit',
+    badgeClass: 'pkg-status-badge--in-transit',
   },
   INSPECTED: {
     label: 'Inspeccionado',
-    color: 'success',
     icon: checkmarkCircleOutline,
-    cssClass: 'pkg-card--inspected',
+    cardClass: 'pkg-card--inspected',
+    badgeClass: 'pkg-status-badge--inspected',
   },
   REJECTED: {
     label: 'Rechazado',
-    color: 'danger',
     icon: closeCircleOutline,
-    cssClass: 'pkg-card--rejected',
+    cardClass: 'pkg-card--rejected',
+    badgeClass: 'pkg-status-badge--rejected',
   },
 };
 
@@ -64,9 +64,8 @@ const dateFormatter = new Intl.DateTimeFormat('es-ES', {
 });
 
 /**
- * Componente presentacional reutilizable y 100 % desacoplado (RA3).
- * No importa servicios HTTP, hooks de estado global ni contextos: solo recibe
- * datos por props (flujo descendente) y emite eventos mediante callback (flujo ascendente).
+ * Componente presentacional reutilizable y 100 % desacoplado (RA3) con cumplimiento WCAG 2.1 AA (RA4).
+ * No importa servicios HTTP, hooks globales ni contextos: recibe props y emite callbacks.
  */
 function PackageCardComponent({
   packageData,
@@ -90,14 +89,21 @@ function PackageCardComponent({
   };
 
   return (
-    <article className={`pkg-card ${statusMeta.cssClass}`}>
+    <article
+      className={`pkg-card ${statusMeta.cardClass}`}
+      aria-label={`Paquete ${packageData.trackingCode}, prioridad ${priorityMeta.label}, estado ${statusMeta.label}`}
+    >
       <div className="pkg-card-info">
         <div className="pkg-card-header">
           <span className="pkg-card-tracking">{packageData.trackingCode}</span>
           <div className="pkg-card-badges">
-            <IonBadge color={priorityMeta.color}>{priorityMeta.label}</IonBadge>
-            <IonBadge color={statusMeta.color} className="pkg-status-badge">
-              <IonIcon icon={statusMeta.icon} />
+            <IonBadge
+              className={`pkg-priority-badge ${priorityMeta.badgeClass}`}
+            >
+              {priorityMeta.label}
+            </IonBadge>
+            <IonBadge className={`pkg-status-badge ${statusMeta.badgeClass}`}>
+              <IonIcon icon={statusMeta.icon} aria-hidden="true" />
               <span>{statusMeta.label}</span>
             </IonBadge>
           </div>
@@ -110,25 +116,36 @@ function PackageCardComponent({
         </div>
       </div>
 
+      {/* Alternativa accesible por teclado y un solo toque al gesto deslizante (WCAG 2.5.1 y 4.1.2) */}
       <div className="pkg-card-actions">
         <IonButton
           fill="clear"
-          color="success"
+          className="pkg-action-btn pkg-action-btn--inspect"
           disabled={isInspected}
+          aria-label={`Marcar paquete ${packageData.trackingCode} como inspeccionado`}
           data-testid="inspect-button"
           onClick={() => emitStatusChange('INSPECTED')}
         >
-          <IonIcon slot="icon-only" icon={checkmarkCircleOutline} />
+          <IonIcon
+            slot="icon-only"
+            icon={checkmarkCircleOutline}
+            aria-hidden="true"
+          />
         </IonButton>
 
         <IonButton
           fill="clear"
-          color="danger"
+          className="pkg-action-btn pkg-action-btn--reject"
           disabled={isRejected}
+          aria-label={`Marcar paquete ${packageData.trackingCode} como rechazado`}
           data-testid="reject-button"
           onClick={() => emitStatusChange('REJECTED')}
         >
-          <IonIcon slot="icon-only" icon={closeCircleOutline} />
+          <IonIcon
+            slot="icon-only"
+            icon={closeCircleOutline}
+            aria-hidden="true"
+          />
         </IonButton>
       </div>
     </article>

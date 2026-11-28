@@ -1,8 +1,47 @@
-/* Estilos de layout de la vista contenedora Home */
+/* Estilos de layout y accesibilidad de la vista contenedora Home (WCAG 2.1 AA) */
 
 .home-header-toolbar {
   --padding-start: 12px;
-  --padding-end: 12px;
+  --padding-end: 8px;
+}
+
+.header-reset-btn {
+  min-width: 48px;
+  min-height: 48px;
+  --color: #f5f7fa;
+}
+
+/* Evita truncado de "Estándar" en móviles estrechos y garantiza alto contraste */
+.priority-segment {
+  --background: #181a1f;
+}
+
+.priority-segment ion-segment-button {
+  min-width: 0;
+  min-height: 48px;
+  --padding-start: 4px;
+  --padding-end: 4px;
+  --color: #d1d5db; /* Ratio 11.81:1 sobre #181a1f */
+  --color-checked: #93c5fd; /* Ratio 9.65:1 sobre #181a1f */
+  --indicator-color: #93c5fd;
+  text-transform: none;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.home-searchbar {
+  --background: #23262e;
+  --color: #f5f7fa;
+  --placeholder-color: #c8cfdd;
+  --icon-color: #c8cfdd;
+  --clear-button-color: #f5f7fa;
+}
+
+.page-heading {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #f5f7fa;
 }
 
 .home-stats-grid {
@@ -13,8 +52,8 @@
 }
 
 .stat-box {
-  background: #1e1e1e;
-  border: 1px solid #303030;
+  background: var(--lt-surface-card);
+  border: 1px solid #363b47;
   border-radius: 8px;
   padding: 10px 8px;
   text-align: center;
@@ -25,12 +64,13 @@
   font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.2;
+  color: #f5f7fa;
 }
 
 .stat-label {
   display: block;
-  font-size: 0.78rem;
-  color: #b8bcc8;
+  font-size: 0.8rem;
+  color: var(--lt-text-secondary); /* Ratio 11.46:1 */
   margin-top: 2px;
 }
 
@@ -38,9 +78,16 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 0 0 12px;
-  font-size: 0.9rem;
-  color: #c8ccd6;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  color: #e2e6ef;
+}
+
+.clear-filters-btn {
+  min-height: 44px;
+  --color: #7ab3ff; /* Ratio 8.67:1 sobre #121212 */
+  font-weight: 600;
 }
 
 .state-panel {
@@ -51,8 +98,8 @@
   text-align: center;
   gap: 12px;
   padding: 36px 16px;
-  background: #1a1a1a;
-  border: 1px solid #2e2e2e;
+  background: var(--lt-surface-card);
+  border: 1px solid #363b47;
   border-radius: 10px;
 }
 
@@ -73,7 +120,7 @@
 
 /* Quitamos el padding interno del IonItem para que PackageCard controle su propio borde y espaciado */
 .package-item-wrapper {
-  --background: #1e1e1e;
+  --background: var(--lt-surface-card);
   --padding-start: 0;
   --inner-padding-end: 8px;
   --padding-top: 0;
@@ -82,8 +129,8 @@
 
 .swipe-hint {
   margin: 0 0 12px;
-  font-size: 0.82rem;
-  color: #9ca3b5;
+  font-size: 0.85rem;
+  color: var(--lt-text-hint); /* Ratio 11.98:1 sobre #121212 */
 }
 
 @media (max-width: 520px) {

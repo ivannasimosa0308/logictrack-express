@@ -118,14 +118,28 @@ export function Home() {
     setPriority('ALL');
   };
 
+  const liveAnnouncement = actionError ?? successMessage ?? '';
+
   return (
     <IonPage>
+      <a href="#main-content" className="skip-link">
+        Saltar al contenido principal
+      </a>
+
       <IonHeader>
         <IonToolbar className="home-header-toolbar">
           <IonTitle>LogiTrack Express</IonTitle>
           <IonButtons slot="end">
-            <IonButton onClick={() => void handleReset()}>
-              <IonIcon slot="icon-only" icon={refreshOutline} />
+            <IonButton
+              className="header-reset-btn"
+              aria-label="Restaurar lista inicial de paquetes"
+              onClick={() => void handleReset()}
+            >
+              <IonIcon
+                slot="icon-only"
+                icon={refreshOutline}
+                aria-hidden="true"
+              />
             </IonButton>
           </IonButtons>
         </IonToolbar>
@@ -133,6 +147,8 @@ export function Home() {
         {/* Selector declarativo de prioridad sincronizado con el ViewModel */}
         <IonToolbar>
           <IonSegment
+            className="priority-segment"
+            aria-label="Filtrar paquetes por prioridad"
             value={priority}
             onIonChange={(event) => {
               const nextValue = event.detail.value;
@@ -159,8 +175,10 @@ export function Home() {
         {/* Búsqueda en tiempo real: debounce={0} porque el retardo vive en useDebouncedValue */}
         <IonToolbar>
           <IonSearchbar
+            className="home-searchbar"
             value={searchTerm}
             debounce={0}
+            aria-label="Buscar paquetes por código de seguimiento"
             placeholder="Buscar por código (ej. LTK-4092-ES)"
             onIonInput={(event) => setSearchTerm(event.detail.value ?? '')}
             onIonClear={() => setSearchTerm('')}
@@ -169,132 +187,168 @@ export function Home() {
       </IonHeader>
 
       <IonContent className="ion-padding">
-        {/* Contadores globales calculados en MongoDB mediante aggregation ($group) */}
-        <section className="home-stats-grid" aria-label="Resumen de estados">
-          <div className="stat-box">
-            <span className="stat-value">{stats.total}</span>
-            <span className="stat-label">Total</span>
-          </div>
-          <div className="stat-box">
-            <span className="stat-value">{stats.inTransit}</span>
-            <span className="stat-label">En tránsito</span>
-          </div>
-          <div className="stat-box">
-            <span className="stat-value">{stats.inspected}</span>
-            <span className="stat-label">Inspeccionados</span>
-          </div>
-          <div className="stat-box">
-            <span className="stat-value">{stats.rejected}</span>
-            <span className="stat-label">Rechazados</span>
-          </div>
-        </section>
+        <main id="main-content">
+          <h1 className="page-heading">Control de cinta transportadora</h1>
 
-        <div className="results-summary">
-          <span>
-            Mostrando <strong>{packages.length}</strong> de{' '}
-            <strong>{stats.total}</strong> paquetes
-          </span>
-          {hasActiveFilters && (
-            <IonButton fill="clear" size="small" onClick={handleClearFilters}>
-              Limpiar filtros
-            </IonButton>
-          )}
-        </div>
+          {/* Contadores globales calculados en MongoDB mediante aggregation ($group) */}
+          <section className="home-stats-grid" aria-label="Resumen de estados">
+            <div className="stat-box">
+              <span className="stat-value">{stats.total}</span>
+              <span className="stat-label">Total</span>
+            </div>
+            <div className="stat-box">
+              <span className="stat-value">{stats.inTransit}</span>
+              <span className="stat-label">En tránsito</span>
+            </div>
+            <div className="stat-box">
+              <span className="stat-value">{stats.inspected}</span>
+              <span className="stat-label">Inspeccionados</span>
+            </div>
+            <div className="stat-box">
+              <span className="stat-value">{stats.rejected}</span>
+              <span className="stat-label">Rechazados</span>
+            </div>
+          </section>
 
-        {/* Estado de carga */}
-        {loading && (
-          <div className="state-panel">
-            <IonSpinner name="crescent" />
-            <IonText>Cargando paquetes de la cinta transportadora...</IonText>
-          </div>
-        )}
-
-        {/* Estado de error con reintento */}
-        {!loading && error && (
-          <div className="state-panel">
-            <IonIcon
-              icon={alertCircleOutline}
-              color="danger"
-              className="state-panel-icon"
-            />
-            <IonText color="danger">
-              <p>{error}</p>
-            </IonText>
-            <IonButton onClick={reload}>Reintentar</IonButton>
-          </div>
-        )}
-
-        {/* Estado vacío */}
-        {!loading && !error && packages.length === 0 && (
-          <div className="state-panel">
-            <IonIcon
-              icon={cubeOutline}
-              color="medium"
-              className="state-panel-icon"
-            />
-            <IonText>
-              <p>No hay paquetes que coincidan con los criterios actuales.</p>
-            </IonText>
+          {/* Región viva WCAG 4.1.3 para anunciar cambios dinámicos en el conteo de resultados */}
+          <div className="results-summary">
+            <span role="status" aria-live="polite" aria-atomic="true">
+              Mostrando <strong>{packages.length}</strong> de{' '}
+              <strong>{stats.total}</strong> paquetes
+            </span>
             {hasActiveFilters && (
-              <IonButton fill="outline" onClick={handleClearFilters}>
-                Ver todos los paquetes
+              <IonButton
+                className="clear-filters-btn"
+                fill="clear"
+                size="small"
+                onClick={handleClearFilters}
+              >
+                Limpiar filtros
               </IonButton>
             )}
           </div>
-        )}
 
-        {/* Listado con ítems deslizables y componente hijo desacoplado PackageCard */}
-        {!loading && !error && packages.length > 0 && (
-          <>
-            <p className="swipe-hint">
-              Desliza hacia la izquierda o usa los botones de cada tarjeta para
-              inspeccionar o rechazar.
-            </p>
-            <IonList className="packages-list" lines="none">
-              {packages.map((pkg) => (
-                <IonItemSliding key={pkg.id} className="package-sliding">
-                  <IonItem className="package-item-wrapper">
-                    <PackageCard
-                      packageData={pkg}
-                      onStatusChange={handleStatusChange}
-                    />
-                  </IonItem>
+          {/* Región viva WCAG 4.1.3 sincronizada con las notificaciones toast */}
+          <div
+            className="sr-only"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {liveAnnouncement}
+          </div>
 
-                  <IonItemOptions side="end">
-                    <IonItemOption
-                      color="success"
-                      disabled={pkg.status === 'INSPECTED'}
-                      onClick={(event) => {
-                        closeParentSliding(event);
-                        handleStatusChange({
-                          id: pkg.id,
-                          newStatus: 'INSPECTED',
-                        });
-                      }}
-                    >
-                      <IonIcon slot="start" icon={checkmarkCircleOutline} />
-                      Inspeccionar
-                    </IonItemOption>
-                    <IonItemOption
-                      color="danger"
-                      disabled={pkg.status === 'REJECTED'}
-                      onClick={(event) => {
-                        closeParentSliding(event);
-                        handleStatusChange({
-                          id: pkg.id,
-                          newStatus: 'REJECTED',
-                        });
-                      }}
-                    >
-                      <IonIcon slot="start" icon={closeCircleOutline} />
-                      Rechazar
-                    </IonItemOption>
-                  </IonItemOptions>
-                </IonItemSliding>
-              ))}
-            </IonList>
-          </>
-        )}
+          {/* Estado de carga */}
+          {loading && (
+            <div className="state-panel" role="status" aria-live="polite">
+              <IonSpinner name="crescent" aria-hidden="true" />
+              <IonText>Cargando paquetes de la cinta transportadora...</IonText>
+            </div>
+          )}
+
+          {/* Estado de error con reintento */}
+          {!loading && error && (
+            <div className="state-panel" role="alert">
+              <IonIcon
+                icon={alertCircleOutline}
+                color="danger"
+                className="state-panel-icon"
+                aria-hidden="true"
+              />
+              <IonText>
+                <p>{error}</p>
+              </IonText>
+              <IonButton onClick={reload}>Reintentar</IonButton>
+            </div>
+          )}
+
+          {/* Estado vacío */}
+          {!loading && !error && packages.length === 0 && (
+            <div className="state-panel" role="status" aria-live="polite">
+              <IonIcon
+                icon={cubeOutline}
+                color="medium"
+                className="state-panel-icon"
+                aria-hidden="true"
+              />
+              <IonText>
+                <p>No hay paquetes que coincidan con los criterios actuales.</p>
+              </IonText>
+              {hasActiveFilters && (
+                <IonButton fill="outline" onClick={handleClearFilters}>
+                  Ver todos los paquetes
+                </IonButton>
+              )}
+            </div>
+          )}
+
+          {/* Listado con ítems deslizables y componente hijo desacoplado PackageCard */}
+          {!loading && !error && packages.length > 0 && (
+            <>
+              <p className="swipe-hint">
+                Desliza hacia la izquierda o usa los botones accesibles de cada
+                tarjeta para inspeccionar o rechazar.
+              </p>
+              <IonList
+                className="packages-list"
+                lines="none"
+                aria-label="Listado de paquetes en cinta"
+              >
+                {packages.map((pkg) => (
+                  <IonItemSliding key={pkg.id} className="package-sliding">
+                    <IonItem className="package-item-wrapper">
+                      <PackageCard
+                        packageData={pkg}
+                        onStatusChange={handleStatusChange}
+                      />
+                    </IonItem>
+
+                    <IonItemOptions side="end">
+                      <IonItemOption
+                        color="success"
+                        disabled={pkg.status === 'INSPECTED'}
+                        aria-label={`Inspeccionar paquete ${pkg.trackingCode}`}
+                        onClick={(event) => {
+                          closeParentSliding(event);
+                          handleStatusChange({
+                            id: pkg.id,
+                            newStatus: 'INSPECTED',
+                          });
+                        }}
+                      >
+                        <IonIcon
+                          slot="start"
+                          icon={checkmarkCircleOutline}
+                          aria-hidden="true"
+                        />
+                        Inspeccionar
+                      </IonItemOption>
+                      <IonItemOption
+                        color="danger"
+                        disabled={pkg.status === 'REJECTED'}
+                        aria-label={`Rechazar paquete ${pkg.trackingCode}`}
+                        onClick={(event) => {
+                          closeParentSliding(event);
+                          handleStatusChange({
+                            id: pkg.id,
+                            newStatus: 'REJECTED',
+                          });
+                        }}
+                      >
+                        <IonIcon
+                          slot="start"
+                          icon={closeCircleOutline}
+                          aria-hidden="true"
+                        />
+                        Rechazar
+                      </IonItemOption>
+                    </IonItemOptions>
+                  </IonItemSliding>
+                ))}
+              </IonList>
+            </>
+          )}
+        </main>
 
         {/* Feedback inmediato de confirmación */}
         <IonToast

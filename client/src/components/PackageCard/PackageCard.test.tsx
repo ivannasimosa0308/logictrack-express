@@ -130,4 +130,18 @@ describe('PackageCard — contrato props/callback y desacoplamiento (RA3)', () =
       newStatus: 'INSPECTED',
     });
   });
+
+  it('expone nombres accesibles descriptivos en los botones solo-icono (WCAG 4.1.2)', () => {
+    const pkg = createSamplePackage({ trackingCode: 'LTK-4092-ES' });
+    const onStatusChange = vi.fn();
+
+    render(<PackageCard packageData={pkg} onStatusChange={onStatusChange} />);
+
+    expect(
+      screen.getByLabelText('Marcar paquete LTK-4092-ES como inspeccionado'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Marcar paquete LTK-4092-ES como rechazado'),
+    ).toBeInTheDocument();
+  });
 });

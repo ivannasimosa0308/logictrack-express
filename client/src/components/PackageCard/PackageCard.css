@@ -1,4 +1,4 @@
-/* Estilos autónomos de la tarjeta reutilizable PackageCard */
+/* Estilos autónomos de alto contraste y ergonomía táctil para PackageCard (WCAG 2.1 AA) */
 
 .pkg-card {
   width: 100%;
@@ -6,22 +6,22 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 4px 10px 12px;
+  padding: 12px 6px 12px 14px;
   border-left: 5px solid transparent;
   box-sizing: border-box;
 }
 
-/* Estilos dinámicos por estado (combinados siempre con texto e icono — WCAG 1.4.1) */
+/* Estilos dinámicos por estado (borde >= 6:1 + texto + icono — WCAG 1.4.1 y 1.4.11) */
 .pkg-card--in-transit {
-  border-left-color: #3880ff;
+  border-left-color: #60a5fa; /* Ratio 6.63:1 sobre #1b1d22 */
 }
 
 .pkg-card--inspected {
-  border-left-color: #2dd36f;
+  border-left-color: #4ade80; /* Ratio 9.68:1 sobre #1b1d22 */
 }
 
 .pkg-card--rejected {
-  border-left-color: #eb445a;
+  border-left-color: #f87171; /* Ratio 6.10:1 sobre #1b1d22 */
 }
 
 .pkg-card-info {
@@ -45,6 +45,7 @@
   font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: 0.03em;
+  color: #f5f7fa;
 }
 
 .pkg-card-badges {
@@ -54,14 +55,46 @@
   flex-wrap: wrap;
 }
 
+.pkg-priority-badge,
 .pkg-status-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 4px 8px;
   border-radius: 6px;
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* Contrastes exactos verificados >= 6.47:1 (WCAG 1.4.3 AA/AAA) */
+.pkg-priority-badge--critical {
+  --background: #b91c1c;
+  --color: #ffffff; /* 6.47:1 */
+}
+
+.pkg-priority-badge--standard {
+  --background: #f5c542;
+  --color: #111318; /* 11.46:1 */
+}
+
+.pkg-priority-badge--low {
+  --background: #475569;
+  --color: #f5f7fa; /* 7.06:1 */
+}
+
+.pkg-status-badge--in-transit {
+  --background: #1d4ed8;
+  --color: #ffffff; /* 6.70:1 */
+}
+
+.pkg-status-badge--inspected {
+  --background: #4ade80;
+  --color: #0a2614; /* 9.27:1 */
+}
+
+.pkg-status-badge--rejected {
+  --background: #b91c1c;
+  --color: #ffffff; /* 6.47:1 */
 }
 
 .pkg-card-meta {
@@ -69,14 +102,38 @@
   flex-wrap: wrap;
   gap: 6px 16px;
   font-size: 0.88rem;
-  color: #c4c8d4;
+  color: var(--lt-text-secondary); /* 11.46:1 sobre #1b1d22 */
 }
 
+/* Objetivos táctiles >= 48x48 px con separación ergonómica para uso con guantes (WCAG 2.5.5 / 2.5.8) */
 .pkg-card-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   flex-shrink: 0;
+}
+
+.pkg-action-btn {
+  min-width: 48px;
+  min-height: 48px;
+  --border-radius: 10px;
+  --padding-start: 0;
+  --padding-end: 0;
+  margin: 0;
+}
+
+.pkg-action-btn ion-icon {
+  font-size: 1.6rem;
+}
+
+.pkg-action-btn--inspect {
+  --color: #4ade80; /* 9.68:1 sobre #1b1d22 */
+  --background-hover: rgba(74, 222, 128, 0.14);
+}
+
+.pkg-action-btn--reject {
+  --color: #ff6b7a; /* 6.13:1 sobre #1b1d22 */
+  --background-hover: rgba(255, 107, 122, 0.14);
 }
 
 @media (max-width: 480px) {
@@ -87,7 +144,7 @@
 
   .pkg-card-actions {
     justify-content: flex-end;
-    border-top: 1px solid #2c2c2c;
-    padding-top: 6px;
+    border-top: 1px solid #2e333e;
+    padding-top: 8px;
   }
 }
