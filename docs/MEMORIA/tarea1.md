@@ -80,9 +80,9 @@ packageSchema.index({ trackingCode: 1 }, { unique: true });
 packageSchema.index({ priority: 1, status: 1 });
 ```
 
-- **`{ trackingCode: 1 }` único:** garantiza integridad (no puede haber dos paquetes con el mismo código) y permite búsquedas exactas y por prefijo anclado (`^LTK-4`) en tiempo logarítmico (`IXSCAN`).
-- **`{ priority: 1, status: 1 }` compuesto:** por la regla del **prefijo izquierdo (ESR / Leftmost Prefix)** en índices B-Tree de MongoDB, acelera tanto consultas que filtran solo por `priority` como las que combinan `priority` y `status`.
-- **Matiz honesto sobre búsquedas parciales:** cuando el operario escribe un fragmento intermedio (p. ej. `4092`, regex `/4092/i` sin anclar al principio), un índice B-Tree estándar no puede saltar directamente al medio de la cadena y MongoDB ejecuta `COLLSCAN`. Con `npm run explain` se demuestra ambos casos con datos reales.
+- **`{ trackingCode: 1 }` único:** garantiza integridad (no puede haber dos paquetes con el mismo código) y permite búsquedas exactas (`EXPRESS_IXSCAN` en MongoDB 8) y por prefijo anclado (`^LTK-4`, acotando las claves examinadas en el B-Tree).
+- **`{ priority: 1, status: 1 }` compuesto:** por la regla del **prefijo izquierdo (Leftmost Prefix)** en índices B-Tree de MongoDB, acelera tanto consultas que filtran solo por `priority` como las que combinan `priority` y `status`, evitando crear dos índices redundantes.
+- **Matiz real sobre búsquedas parciales:** cuando el operario escribe un fragmento intermedio (p. ej. `4092`, regex `/4092/i` sin anclar al inicio), el planificador de MongoDB 8 aún puede hacer `IXSCAN` sobre `trackingCode_1` recorriendo **todas las claves del índice** (`totalKeysExamined = 8`), evitando así leer del disco los documentos que no coinciden (`totalDocsExamined = 1`). Con `npm run explain` se demuestra con cifras reales frente a la regex anclada `^LTK-4` (que examina solo 2 claves).
 
 ### 4.3 Aggregation Pipeline de estadísticas (`server/src/routes/packages.routes.ts`)
 
