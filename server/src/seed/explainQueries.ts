@@ -27,13 +27,23 @@ function extractScanInfo(node?: WinningPlanNode): {
   if (!node) {
     return { stage: 'DESCONOCIDO', indexName: 'ninguno' };
   }
-  if (node.stage === 'IXSCAN' || node.stage === 'COLLSCAN') {
+  if (
+    node.stage === 'IXSCAN' ||
+    node.stage === 'EXPRESS_IXSCAN' ||
+    node.stage === 'COLLSCAN'
+  ) {
     return {
       stage: node.stage,
       indexName: node.indexName ?? 'ninguno',
     };
   }
-  return extractScanInfo(node.inputStage);
+  if (node.inputStage) {
+    return extractScanInfo(node.inputStage);
+  }
+  return {
+    stage: node.stage ?? 'DESCONOCIDO',
+    indexName: node.indexName ?? 'ninguno',
+  };
 }
 
 async function inspectQuery(
@@ -78,14 +88,14 @@ async function runExplain(): Promise<void> {
   });
 
   await inspectQuery(
-    '4. Regex anclada por prefijo case-sensitive (aprovecha B-Tree)',
+    '4. Regex anclada por prefijo case-sensitive (acota el rango del índice)',
     {
       trackingCode: { $regex: '^LTK-4' },
     },
   );
 
   await inspectQuery(
-    '5. Regex subcadena case-insensitive (requiere COLLSCAN)',
+    '5. Regex subcadena case-insensitive (recorre todas las claves del índice, evita leer todos los docs)',
     {
       trackingCode: { $regex: '4092', $options: 'i' },
     },

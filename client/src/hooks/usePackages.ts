@@ -65,7 +65,10 @@ export interface UsePackagesResult {
   priority: PriorityFilter;
   setPriority: (priority: PriorityFilter) => void;
   hasActiveFilters: boolean;
-  changeStatus: (id: string, newStatus: PackageStatus) => Promise<boolean>;
+  changeStatus: (
+    id: string,
+    newStatus: PackageStatus,
+  ) => Promise<WarehousePackage | null>;
   reset: () => Promise<boolean>;
   reload: () => void;
 }
@@ -94,27 +97,50 @@ export function usePackages(): UsePackagesResult {
     packagesRef.current = packages;
   }, [packages]);
 
+  // Contadores globales ($group en MongoDB): solo se recargan al iniciar, reintentar o resetear
   useEffect(() => {
     const controller = new AbortController();
     let isActive = true;
 
-    async function loadData(): Promise<void> {
+    async function loadStats(): Promise<void> {
+      try {
+        const fetchedStats = await fetchPackageStats(controller.signal);
+        if (!isActive) return;
+        setStats(fetchedStats);
+      } catch (err: unknown) {
+        if (!isActive || isAbortError(err)) {
+          return;
+        }
+        // Si falla el servidor, el efecto principal de paquetes ya muestra el estado de error y reintento
+      }
+    }
+
+    void loadStats();
+
+    return () => {
+      isActive = false;
+      controller.abort();
+    };
+  }, [reloadTick]);
+
+  // Listado reactivo filtrado en MongoDB con debounce + cancelación de petición previa (switchMap + takeUntilDestroyed)
+  useEffect(() => {
+    const controller = new AbortController();
+    let isActive = true;
+
+    async function loadPackages(): Promise<void> {
       setLoading(true);
       setError(null);
 
       try {
-        const [fetchedPackages, fetchedStats] = await Promise.all([
-          fetchPackages({
-            search: debouncedSearch,
-            priority,
-            signal: controller.signal,
-          }),
-          fetchPackageStats(controller.signal),
-        ]);
+        const fetchedPackages = await fetchPackages({
+          search: debouncedSearch,
+          priority,
+          signal: controller.signal,
+        });
 
         if (!isActive) return;
         setPackages(fetchedPackages);
-        setStats(fetchedStats);
       } catch (err: unknown) {
         if (!isActive || isAbortError(err)) {
           return;
@@ -132,9 +158,9 @@ export function usePackages(): UsePackagesResult {
       }
     }
 
-    void loadData();
+    void loadPackages();
 
-    // Cleanup (equivale a switchMap + takeUntilDestroyed): cancela la petición en vuelo y evita fugas de memoria
+    // Cleanup: cancela la petición en vuelo y evita setState tras desmontaje
     return () => {
       isActive = false;
       controller.abort();
@@ -142,10 +168,13 @@ export function usePackages(): UsePackagesResult {
   }, [debouncedSearch, priority, reloadTick]);
 
   const changeStatus = useCallback(
-    async (id: string, newStatus: PackageStatus): Promise<boolean> => {
+    async (
+      id: string,
+      newStatus: PackageStatus,
+    ): Promise<WarehousePackage | null> => {
       const previousPackage = packagesRef.current.find((pkg) => pkg.id === id);
       if (!previousPackage || previousPackage.status === newStatus) {
-        return true;
+        return null;
       }
 
       setActionError(null);
@@ -168,7 +197,7 @@ export function usePackages(): UsePackagesResult {
         setPackages((prev) =>
           prev.map((pkg) => (pkg.id === id ? updatedFromServer : pkg)),
         );
-        return true;
+        return updatedFromServer;
       } catch (err: unknown) {
         // 4. Rollback selectivo solo del paquete fallido y reversión de contadores
         setPackages((prev) =>
@@ -178,7 +207,7 @@ export function usePackages(): UsePackagesResult {
         setActionError(
           `No se pudo actualizar ${previousPackage.trackingCode}. Cambio revertido (${getErrorMessage(err, 'error de red')}).`,
         );
-        return false;
+        return null;
       }
     },
     [],

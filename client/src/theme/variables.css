@@ -1,14 +1,83 @@
-/* Tema oscuro base para entorno de almacén con baja luminosidad */
+/* Paleta oscura de alto contraste (WCAG 2.1 AA/AAA) para almacén con baja luminosidad */
 :root {
   --ion-background-color: #121212;
-  --ion-text-color: #f4f5f8;
-  --ion-item-background: #1e1e1e;
-  --ion-toolbar-background: #1a1a1a;
-  --ion-border-color: #2f2f2f;
+  --ion-text-color: #f5f7fa; /* Ratio 17.46:1 sobre #121212 */
+  --ion-item-background: #1b1d22; /* Ratio 15.71:1 con #f5f7fa */
+  --ion-toolbar-background: #181a1f;
+  --ion-border-color: #363b47;
+
+  /* Colores semánticos con contraste verificado >= 6.4:1 */
+  --ion-color-primary: #7ab3ff;
+  --ion-color-primary-contrast: #0b1220;
+  --ion-color-success: #4ade80;
+  --ion-color-success-contrast: #0a2614; /* Ratio 9.27:1 */
+  --ion-color-danger: #b91c1c;
+  --ion-color-danger-contrast: #ffffff; /* Ratio 6.47:1 */
+  --ion-color-warning: #f5c542;
+  --ion-color-warning-contrast: #111318; /* Ratio 11.46:1 */
+  --ion-color-medium: #475569;
+  --ion-color-medium-contrast: #f5f7fa; /* Ratio 7.06:1 */
+
+  /* Tokens propios de accesibilidad */
+  --lt-surface-card: #1b1d22;
+  --lt-text-secondary: #d0d5e0; /* Ratio 11.46:1 sobre #1b1d22 */
+  --lt-text-hint: #c8cfdd; /* Ratio 11.98:1 sobre #121212 */
+  --lt-focus-ring: #ffd54f; /* Ratio 11.95:1 sobre #1b1d22 */
 }
 
 body {
   margin: 0;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     sans-serif;
+}
+
+/* Indicador de foco de alto contraste para navegación completa por teclado (WCAG 2.4.7) */
+:focus-visible {
+  outline: 3px solid var(--lt-focus-ring);
+  outline-offset: 2px;
+}
+
+ion-button::part(native):focus-visible,
+ion-segment-button::part(native):focus-visible,
+ion-item-option:focus-visible {
+  outline: 3px solid var(--lt-focus-ring);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+ion-searchbar:focus-within {
+  outline: 3px solid var(--lt-focus-ring);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+
+/* Clase estándar para anuncios exclusivos de lectores de pantalla (WCAG 4.1.3) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Enlace de salto al contenido principal visible al navegar con teclado (WCAG 2.4.1) */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 9999;
+  background: var(--lt-focus-ring);
+  color: #111318;
+  font-weight: 700;
+  padding: 10px 14px;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.skip-link:focus-visible {
+  left: 8px;
 }

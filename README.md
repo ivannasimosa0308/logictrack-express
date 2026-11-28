@@ -80,6 +80,7 @@ npm --prefix server run build
 # Cliente
 npm --prefix client run typecheck
 npm --prefix client run lint
+npm --prefix client test
 npm --prefix client run build
 ```
 
@@ -91,3 +92,14 @@ npm --prefix client run preview
 ```
 
 Se servirá en `http://localhost:4173` (origen ya autorizado en `CORS_ORIGINS`).
+
+## 7. Documentación de la memoria técnica
+
+Todo el material para redactar `DI_P1_ApellidoNombre.pdf` y preparar la defensa oral está organizado en `docs/MEMORIA/`:
+
+- `docs/MEMORIA/00_indice_y_rubrica.md` — matriz completa rúbrica ↔ evidencias.
+- `docs/MEMORIA/tarea1.md` a `tarea5.md` — desarrollo, decisiones, equivalencias Angular→React, capturas y preguntas por tarea.
+- `docs/MEMORIA/arquitectura.md` — diagramas Mermaid (capas, BD, optimismo/rollback, flujo Padre–Hijo).
+- `docs/MEMORIA/decisiones.md` — registro de decisiones arquitectónicas.
+- `docs/MEMORIA/glosario.md` y `estructura_pdf.md`.
+
