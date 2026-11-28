@@ -149,7 +149,14 @@ Las normas **WCAG 2.1 AA**, los atributos **ARIA**, `::part(native):focus-visibl
    - **Captura 4 (Navegación por teclado):** pulsa `Tab` varias veces sobre `http://localhost:4173` hasta enfocar un botón de `PackageCard` y captura el anillo amarillo de alto contraste (`#ffd54f`) claramente visible.
    - **Captura 5 (Terminal — tests y build):** ejecuta `npm --prefix client test` mostrando ahora **7 / 7 tests en verde** (incluyendo el nuevo test WCAG 4.1.2).
 
-> **Resultado real `T4-fixed`:** *(puntuación a confirmar tras tu ejecución real de Lighthouse sobre la nueva build).*
+### Resultados reales verificados en `T4-fixed` (`65578cf`, Chrome Incógnito · Móvil · `http://localhost:4173`)
+
+| Categoría Lighthouse | `T4-baseline` (`290c1df`) | `T4-fixed` (`65578cf`) | Variación |
+|---|---|---|---|
+| **Accesibilidad** | `94 / 100` *(fallo `button-name`)* | **`100 / 100`** | **+6 puntos (objetivo cumplido)** |
+| **Rendimiento** | `100 / 100` | **`100 / 100`** | Mantenido al máximo |
+| **Prácticas recomendadas** | `100 / 100` | **`100 / 100`** | Mantenido al máximo |
+| **SEO** | `82 / 100` | **`91 / 100`** | +9 puntos (meta description) |
 
 ---
 

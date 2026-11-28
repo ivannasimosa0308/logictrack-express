@@ -97,27 +97,50 @@ export function usePackages(): UsePackagesResult {
     packagesRef.current = packages;
   }, [packages]);
 
+  // Contadores globales ($group en MongoDB): solo se recargan al iniciar, reintentar o resetear
   useEffect(() => {
     const controller = new AbortController();
     let isActive = true;
 
-    async function loadData(): Promise<void> {
+    async function loadStats(): Promise<void> {
+      try {
+        const fetchedStats = await fetchPackageStats(controller.signal);
+        if (!isActive) return;
+        setStats(fetchedStats);
+      } catch (err: unknown) {
+        if (!isActive || isAbortError(err)) {
+          return;
+        }
+        // Si falla el servidor, el efecto principal de paquetes ya muestra el estado de error y reintento
+      }
+    }
+
+    void loadStats();
+
+    return () => {
+      isActive = false;
+      controller.abort();
+    };
+  }, [reloadTick]);
+
+  // Listado reactivo filtrado en MongoDB con debounce + cancelación de petición previa (switchMap + takeUntilDestroyed)
+  useEffect(() => {
+    const controller = new AbortController();
+    let isActive = true;
+
+    async function loadPackages(): Promise<void> {
       setLoading(true);
       setError(null);
 
       try {
-        const [fetchedPackages, fetchedStats] = await Promise.all([
-          fetchPackages({
-            search: debouncedSearch,
-            priority,
-            signal: controller.signal,
-          }),
-          fetchPackageStats(controller.signal),
-        ]);
+        const fetchedPackages = await fetchPackages({
+          search: debouncedSearch,
+          priority,
+          signal: controller.signal,
+        });
 
         if (!isActive) return;
         setPackages(fetchedPackages);
-        setStats(fetchedStats);
       } catch (err: unknown) {
         if (!isActive || isAbortError(err)) {
           return;
@@ -135,9 +158,9 @@ export function usePackages(): UsePackagesResult {
       }
     }
 
-    void loadData();
+    void loadPackages();
 
-    // Cleanup (equivale a switchMap + takeUntilDestroyed): cancela la petición en vuelo y evita fugas de memoria
+    // Cleanup: cancela la petición en vuelo y evita setState tras desmontaje
     return () => {
       isActive = false;
       controller.abort();
