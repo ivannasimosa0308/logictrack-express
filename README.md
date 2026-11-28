@@ -134,7 +134,39 @@ docker compose down
 docker compose down -v
 ```
 
-## 8. Documentación de la memoria técnica
+## 8. Simulación de despliegue en AWS S3 + SSM (LocalStack sin cuenta AWS)
+
+El proyecto incluye un perfil opcional `aws` en `docker-compose.yml` con **LocalStack (`3.8.1`)** que simula Amazon S3 (Static Website Hosting) y AWS Systems Manager Parameter Store (SSM) en local sin coste ni necesidad de cuenta AWS o `LOCALSTACK_AUTH_TOKEN`.
+
+En **Windows (PowerShell)**, ejecuta el script automatizado desde la raíz:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\deploy-local-aws.ps1
+```
+
+*(En Linux/macOS o GitHub Actions: `bash ./scripts/deploy-local-aws.sh`)*.
+
+El script realiza automáticamente:
+1. Compila `client/dist` apuntando a `VITE_API_URL=http://localhost:3001/api`.
+2. Levanta el servicio `localstack` (`docker compose --profile aws up -d localstack`).
+3. Crea el bucket `s3://logitrack-express-web`, activa **Static Website Hosting** con documento índice y de error `index.html` (para enrutado SPA) y sincroniza el `dist` usando credenciales ficticias (`test`/`test`).
+4. Registra el parámetro `/logitrack/prod/mongodb_uri` en **SSM Parameter Store**.
+
+Comandos de verificación manual:
+
+```powershell
+# Listar buckets y objetos publicados en S3 local
+docker exec logitrack-localstack awslocal s3 ls
+docker exec logitrack-localstack awslocal s3 ls s3://logitrack-express-web --recursive
+
+# Consultar parámetro almacenado en SSM Parameter Store
+docker exec logitrack-localstack awslocal ssm get-parameter --name "/logitrack/prod/mongodb_uri"
+```
+
+URL del sitio estático en el bucket S3 local:
+- **S3 Website Endpoint:** `http://logitrack-express-web.s3-website.localhost.localstack.cloud:4566/`
+
+## 9. Documentación de la memoria técnica
 
 Todo el material para redactar `DI_P1_ApellidoNombre.pdf` está organizado en `docs/MEMORIA/`:
 
@@ -143,5 +175,6 @@ Todo el material para redactar `DI_P1_ApellidoNombre.pdf` está organizado en `d
 - `docs/MEMORIA/arquitectura.md` — diagramas Mermaid (capas, BD, optimismo/rollback, flujo Padre–Hijo).
 - `docs/MEMORIA/decisiones.md` — registro de decisiones arquitectónicas.
 - `docs/MEMORIA/glosario.md` y `estructura_pdf.md`.
+
 
 

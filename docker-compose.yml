@@ -30,7 +30,7 @@ services:
       NODE_ENV: production
       PORT: 3001
       MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/logitrack_express}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://localhost:5173,http://localhost:4173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://localhost:5173,http://localhost:4173,http://localhost:4566,http://logitrack-express-web.s3-website.localhost.localstack.cloud:4566,http://logitrack-express-web.s3.localhost.localstack.cloud:4566}
     ports:
       - "${API_PORT:-3001}:3001"
     networks:
@@ -53,9 +53,36 @@ services:
     networks:
       - logitrack-net
 
+  localstack:
+    image: localstack/localstack:3.8.1
+    container_name: logitrack-localstack
+    profiles: ["aws"]
+    restart: unless-stopped
+    ports:
+      - "${LOCALSTACK_PORT:-4566}:4566"
+    environment:
+      SERVICES: s3,ssm
+      DEFAULT_REGION: eu-west-1
+      AWS_DEFAULT_REGION: eu-west-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+    volumes:
+      - localstack_data:/var/lib/localstack
+      - ./client/dist:/workspace/client-dist:ro
+    networks:
+      - logitrack-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
 volumes:
   mongo_data:
     name: logitrack_mongo_data
+  localstack_data:
+    name: logitrack_localstack_data
 
 networks:
   logitrack-net:
