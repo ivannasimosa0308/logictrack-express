@@ -16,8 +16,10 @@ coverage/
 *.log
 npm-debug.log*
 
-# Sistema operativo e IDE
+# Sistema operativo, IDE y Vercel CLI
 .DS_Store
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+.vercel/
+

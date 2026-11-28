@@ -1,0 +1,25 @@
+{
+  "name": "logitrack-express",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "LogiTrack Express — Monorepo Full-Stack (React 18 + Ionic v8 + Express Serverless + MongoDB Atlas)",
+  "scripts": {
+    "build": "npm --prefix client install && VITE_API_URL=/api npm --prefix client run build",
+    "typecheck": "npm --prefix server run typecheck && npm --prefix client run typecheck",
+    "lint": "npm --prefix server run lint && npm --prefix client run lint",
+    "test": "npm --prefix client test"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mongoose": "^8.13.2"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.14.0",
+    "typescript": "~5.8.3"
+  }
+}

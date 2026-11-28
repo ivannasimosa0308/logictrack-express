@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "seed": "tsx src/seed/seed.ts",
+    "seed:prod": "node dist/seed/seed.js",
     "explain": "tsx src/seed/explainQueries.ts"
   },
   "dependencies": {
